@@ -1,0 +1,371 @@
+*{box-sizing:border-box}
+html,body{width:100%;height:100%;margin:0}
+body{
+  overflow:hidden;
+  background:#0b0b12;
+  font-family:system-ui,-apple-system,"Noto Sans TC","Microsoft JhengHei",sans-serif;
+  -webkit-tap-highlight-color:transparent;
+  overscroll-behavior:none;
+}
+#app{
+  width:100vw;
+  height:100dvh;
+  display:grid;
+  place-items:center;
+  overflow:hidden;
+}
+/* 以 1024×1536（2:3）原圖比例呈現。
+   桌機/平板優先滿高；手機優先完整顯示整張頁面，絕不裁切左右內容。 */
+.stage{
+  position:relative;
+  width:min(100vw, calc(100dvh * 2 / 3));
+  height:min(100dvh, calc(100vw * 3 / 2));
+  max-width:100vw;
+  max-height:100dvh;
+  aspect-ratio:2/3;
+  flex:0 0 auto;
+  overflow:hidden;
+  isolation:isolate;
+  background:#fff;
+  box-shadow:0 0 40px rgba(0,0,0,.28);
+}
+.page-image{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  display:block;
+  object-fit:fill;
+  user-select:none;
+  -webkit-user-drag:none;
+  opacity:1;
+}
+
+.hotspots{position:absolute;inset:0;z-index:5}
+.hotspot{
+  position:absolute;
+  display:block;
+  padding:0;
+  margin:0;
+  border:0;
+  background:transparent;
+  cursor:pointer;
+  border-radius:14px;
+  outline:none;
+  touch-action:manipulation;
+  transition:transform .12s ease,filter .12s ease,background .12s ease;
+}
+.hotspot:hover{background:rgba(255,255,255,.035);filter:brightness(1.04)}
+.hotspot:active{transform:scale(.965);background:rgba(255,255,255,.08)}
+.hotspot:focus-visible{box-shadow:0 0 0 3px rgba(255,255,255,.95),0 0 0 6px rgba(53,110,255,.8)}
+/* 統一置於各頁左上角留白，按鈕圖樣參考紫色霓虹與金色字樣。 */
+.hotspot.back{
+  z-index:10;
+  left:1.2%;
+  top:1%;
+  width:14.6%;
+  aspect-ratio:3 / 1;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:.28em;
+  border:1px solid #ffc4ff;
+  border-radius:999px;
+  background:linear-gradient(180deg,#ad12b2,#680575 66%,#36044e);
+  box-shadow:inset 0 0 0 1px #f747ed,0 1px 3px #70068e80;
+  color:#ffe052;
+  font:900 clamp(9px, 1.6vmin, 18px)/1 system-ui,sans-serif;
+  letter-spacing:.025em;
+  text-shadow:0 1px #52032e;
+  white-space:nowrap;
+  transition:filter .12s ease;
+}
+.hotspot.back:hover{background:linear-gradient(180deg,#c227c8,#790a88 66%,#470660);filter:none}
+.hotspot.back:active{transform:none;filter:brightness(.9)}
+.back-arrow{
+  width:1.25em;
+  aspect-ratio:1;
+  display:grid;
+  place-items:center;
+  border-radius:50%;
+  background:linear-gradient(#fff483,#ffb800);
+  color:#4a0c54;
+  text-shadow:none;
+}
+.loading{
+  position:absolute;inset:0;z-index:20;
+  display:grid;place-items:center;pointer-events:none;
+  background:rgba(8,8,14,.08);opacity:0;transition:opacity .18s ease;
+}
+.loading.show{opacity:1}
+.loading span{width:32px;height:32px;border:3px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* 頁面切換 */
+.page-enter{animation:pageIn .32s cubic-bezier(.2,.75,.25,1)}
+@keyframes pageIn{from{opacity:.25;transform:scale(.985)}to{opacity:1;transform:scale(1)}}
+
+.music-control{
+  position:absolute;z-index:30;right:2.2%;top:1.4%;width:7.5%;aspect-ratio:1;
+  border:2px solid #111;border-radius:50%;background:rgba(255,255,255,.9);color:#111;
+  font-size:clamp(12px,2.1vw,22px);cursor:pointer;box-shadow:0 2px 0 #111;touch-action:manipulation;
+  display:grid;place-items:center;opacity:1;
+}
+.music-control:active{transform:scale(.9)}
+.music-control.off{opacity:.58}
+
+@media (max-width:480px){
+  #app{padding:0}
+  .stage{width:100vw;max-width:100vw;max-height:100dvh}
+  .hotspot{border-radius:10px}
+}
+@media (max-height:620px){
+  .stage{width:min(100vw,calc(100dvh * 2 / 3));height:min(100dvh,calc(100vw * 3 / 2));max-width:100vw;max-height:100dvh}
+}
+@media (prefers-reduced-motion:reduce){
+  .page-enter{animation:none!important}
+  .hotspot{transition:none}
+}
+
+
+/* 音樂關閉時：不顯示文字，改以醒目的紅色斜線表示。 */
+.music-control.off{
+  opacity:1;
+  color:#e00012;
+  border-color:#e00012;
+  background:rgba(255,255,255,.96);
+  box-shadow:0 2px 0 #9b0010;
+}
+.music-control.off::after{
+  content:"";
+  position:absolute;
+  left:12%;
+  top:48%;
+  width:76%;
+  height:3px;
+  border-radius:3px;
+  background:#e00012;
+  box-shadow:0 0 2px rgba(224,0,18,.35);
+  transform:rotate(-45deg);
+  transform-origin:center;
+  animation:musicOffSlash .16s ease-out both;
+}
+@keyframes musicOffSlash{
+  from{opacity:0;transform:rotate(-45deg) scaleX(.55)}
+  to{opacity:1;transform:rotate(-45deg) scaleX(1)}
+}
+
+
+
+
+/* 01 標題動效，以及 01、03 共用的選單動效。 */
+.stage[data-page="01"]::before{
+  content:"";
+  position:absolute;
+  inset:0;
+  z-index:1;
+  pointer-events:none;
+  background:url("../assets/01.webp") center / 100% 100% no-repeat;
+  /* 主標印在首頁圖上，柔化裁切邊緣以避開副標與選單。 */
+  mask-image:
+    linear-gradient(to bottom,transparent 15%,#000 17%,#000 37.9%,transparent 39.1%),
+    linear-gradient(to right,transparent 4%,#000 9%,#000 91%,transparent 96%);
+  mask-composite:intersect;
+  transform-origin:50% 27%;
+  animation:homeTitleBreathe 3.6s ease-in-out infinite;
+}
+
+.stage[data-page="01"].home-intro::before{animation-delay:950ms}
+
+@keyframes homeTitleBreathe{
+  0%,100%{transform:scale(1)}
+  50%{transform:scale(1.018)}
+}
+
+.home-title-intro{
+  display:none;
+  position:absolute;
+  inset:0;
+  z-index:2;
+  pointer-events:none;
+}
+
+.stage[data-page="01"].home-intro .home-title-intro{display:block}
+
+.home-title-intro::before,
+.home-title-intro::after,
+.home-subtitle-sky,
+.home-subtitle-art{
+  position:absolute;
+  opacity:0;
+}
+
+.home-title-intro::before{
+  content:"";
+  inset:0;
+  background:linear-gradient(107deg,transparent 43%,#fff9e82a 47%,#fffef5b5 50%,#fff9e830 53%,transparent 57%);
+  background-size:220% 100%;
+  mask:url("../assets/home-title-mask.png") center / 100% 100% no-repeat;
+  animation:homeTitleMetalSweep 850ms ease-in-out both;
+}
+
+.home-title-intro::after{
+  content:"";
+  left:91%;
+  top:27.5%;
+  width:7%;
+  aspect-ratio:1;
+  background:
+    radial-gradient(ellipse closest-side,#fffdfa 5%,#ffe9a6 36%,transparent) center / 100% 13% no-repeat,
+    radial-gradient(ellipse closest-side,#fffdfa 5%,#ffe9a6 36%,transparent) center / 13% 100% no-repeat,
+    radial-gradient(circle closest-side,#fff9df 2%,#ffda7a42 22%,transparent 80%);
+  transform-origin:center;
+  animation:homeTitleStar 220ms 695ms ease-out both;
+}
+
+.home-subtitle-sky{
+  left:0;
+  top:38.8671875%;
+  width:100%;
+  height:6.7708333%;
+  background:url("../assets/home-subtitle-sky.webp") center / 100% 100% no-repeat;
+  mask:linear-gradient(transparent,#000 11%,#000 89%,transparent);
+  animation:homeSubtitleHold 600ms steps(1,end) both;
+}
+
+.home-subtitle-art{
+  inset:0;
+  background:url("../assets/01.webp") center / 100% 100% no-repeat;
+  clip-path:polygon(10.1% 39.45%,95.4% 39.45%,93.9% 41%,95.8% 41%,92.3% 43.15%,90.9% 43.15%,89.4% 44.85%,5% 44.85%,6.6% 43.25%,4.35% 43.25%,7.5% 41%,8.7% 41%);
+  animation:homeSubtitleReveal 300ms 300ms ease-out backwards;
+}
+
+.stage:is([data-page="01"],[data-page="03"]) .hotspot:not(.back){
+  --menu-accent:#ffc629;
+  --menu-cycle:2.8s;
+  --arrow-y:53%;
+  border-radius:clamp(10px, 3vmin, 30px);
+}
+
+.stage[data-page="01"] .hotspot:nth-child(2){
+  --menu-accent:#72e8ff;
+}
+
+.stage[data-page="01"] .hotspot:nth-child(3){
+  --menu-accent:#d69cff;
+  --arrow-y:60%;
+}
+
+.stage[data-page="01"] .hotspot:nth-child(4){
+  --menu-accent:#ff89cc;
+  --arrow-y:60%;
+}
+
+.stage[data-page="03"] .hotspot:not(.back){
+  --arrow-x:87%;
+  --arrow-y:88%;
+}
+
+.stage[data-page="03"] .hotspot:nth-last-child(3){
+  --menu-accent:#a8ef61;
+}
+
+.stage[data-page="03"] .hotspot:nth-last-child(-n+2){
+  --arrow-y:86%;
+}
+
+.stage[data-page="03"] .hotspot:nth-last-child(2){
+  --menu-accent:#9bdbff;
+}
+
+.stage[data-page="03"] .hotspot:last-child{
+  --menu-accent:#ffbb83;
+}
+
+.stage:is([data-page="01"],[data-page="03"]) .hotspot:not(.back)::before,
+.stage:is([data-page="01"],[data-page="03"]) .hotspot:not(.back)::after{
+  content:"";
+  position:absolute;
+  pointer-events:none;
+  opacity:0;
+}
+
+.stage:is([data-page="01"],[data-page="03"]) .hotspot:not(.back)::before{
+  inset:0;
+  border-radius:inherit;
+  box-shadow:inset 0 0 0 2px #fffbe9,0 0 12px var(--menu-accent);
+  animation:homeMenuShine var(--menu-cycle) ease-in-out infinite;
+}
+
+.stage:is([data-page="01"],[data-page="03"]) .hotspot:not(.back)::after{
+  left:var(--arrow-x,88%);
+  top:var(--arrow-y);
+  width:15%;
+  aspect-ratio:1;
+  border:2px solid #fffbd3;
+  border-radius:50%;
+  box-shadow:0 0 7px var(--menu-accent);
+  transform:translate(-50%,-50%) scale(.88);
+  animation:homeMenuPrompt var(--menu-cycle) ease-in-out infinite;
+}
+
+@media (pointer:coarse){
+  .stage:is([data-page="01"],[data-page="03"]) .hotspot:not(.back)::before{
+    box-shadow:inset 0 0 0 3px #fffbe9,0 0 13px var(--menu-accent);
+  }
+}
+
+@media (hover:hover){
+  .stage:is([data-page="01"],[data-page="03"]) .hotspot:not(.back):hover{
+    background:rgba(255,255,255,.11);
+    box-shadow:inset 0 0 0 2px #fffbe4,0 0 14px var(--menu-accent);
+  }
+}
+
+.stage:is([data-page="01"],[data-page="03"]) .hotspot:not(.back):active{
+  background:rgba(255,255,255,.2);
+  box-shadow:inset 0 0 12px var(--menu-accent);
+  transform:scale(.985);
+}
+
+@keyframes homeTitleMetalSweep{
+  from{background-position:110% 0;opacity:0}
+  12%,88%{opacity:1}
+  to{background-position:-10% 0;opacity:0}
+}
+
+@keyframes homeTitleStar{
+  0%{transform:translate(-50%,-50%) scale(.35);opacity:0}
+  42%{transform:translate(-50%,-50%) scale(1);opacity:1}
+  100%{transform:translate(-50%,-50%) scale(.72);opacity:0}
+}
+
+@keyframes homeSubtitleHold{
+  from{opacity:1}
+  to{opacity:0}
+}
+
+@keyframes homeSubtitleReveal{
+  from{transform:translateY(4px);opacity:0}
+  to{transform:translateY(0);opacity:1}
+}
+
+@keyframes homeMenuShine{
+  0%,100%{opacity:.22}
+  32%{opacity:.94}
+  68%{opacity:.34}
+}
+
+@keyframes homeMenuPrompt{
+  0%,100%{opacity:0;transform:translate(-50%,-50%) scale(.88)}
+  26%{opacity:.96}
+  55%,79%{opacity:0;transform:translate(-50%,-50%) scale(1.24)}
+}
+
+@media (prefers-reduced-motion:reduce){
+  .stage[data-page="01"]::before,
+  .stage[data-page="01"].home-intro .home-title-intro{display:none}
+  .stage:is([data-page="01"],[data-page="03"]) .hotspot:not(.back)::before,
+  .stage:is([data-page="01"],[data-page="03"]) .hotspot:not(.back)::after{animation:none}
+  .stage:is([data-page="01"],[data-page="03"]) .hotspot:not(.back):active{transform:none}
+}

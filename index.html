@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0b12">
+<title>DISC 增員攻心術</title>
+<link rel="preload" as="image" href="assets/01.webp" fetchpriority="high">
+<link rel="preload" as="image" href="assets/home-title-mask.png" media="(prefers-reduced-motion: no-preference)">
+<link rel="preload" as="image" href="assets/home-subtitle-sky.webp" media="(prefers-reduced-motion: no-preference)">
+<link rel="stylesheet" href="css/style.css?v=55">
+</head>
+<body>
+<main id="app" aria-label="DISC 增員攻心術互動網站">
+  <section id="stage" class="stage" aria-live="polite">
+    <img id="pageImage" class="page-image" src="assets/01.webp" alt="DISC 增員攻心術首頁選單" draggable="false" decoding="async" fetchpriority="high">
+    <div class="home-title-intro" aria-hidden="true">
+      <div class="home-subtitle-sky"></div>
+      <div class="home-subtitle-art"></div>
+    </div>
+    <div id="hotspots" class="hotspots"></div>
+  <button id="musicControl" class="music-control" type="button" aria-label="關閉背景音樂">♫</button>
+    <audio id="bgm" loop preload="none" playsinline src="audio/bgm.mp3?v=43"></audio>
+  <audio id="clickSfx" preload="none" src="audio/click.wav?v=43"></audio>
+  <audio id="backSfx" preload="none" src="audio/back.wav?v=43"></audio>
+    <div id="loading" class="loading" aria-hidden="true"><span></span></div>
+  </section>
+</main>
+<script src="js/script.js?v=55" defer></script>
+</body>
+</html>
