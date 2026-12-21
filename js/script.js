@@ -7,9 +7,7 @@ const BGM = document.getElementById('bgm');
 const CLICK = document.getElementById('clickSfx');
 const BACK_CLICK = document.getElementById('backSfx');
 const MUSIC = document.getElementById('musicControl');
-let audioReady = false;
 let musicOn = false;
-let musicManuallyOff = false;
 
 const HOME = '01';
 const REPLACEMENT_ART = new Set(['04', '05', '20']);
@@ -99,6 +97,14 @@ function renderSpots(page){
     HOTSPOTS.appendChild(back);
   }
   (page.spots||[]).forEach(s=>addSpot(s));
+  if(page.back){
+    const home = document.createElement('button');
+    home.type = 'button';
+    home.className = 'hotspot return-home';
+    home.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 11 9-8 9 8M6 9v12h4v-6h4v6h4V9"/></svg>回到首頁';
+    home.addEventListener('click', ()=>go(HOME));
+    HOTSPOTS.appendChild(home);
+  }
 }
 
 function setLoading(show){
@@ -146,7 +152,6 @@ function warmNextMenu(id){
   else setTimeout(warm, 350);
 }
 
-const MUSIC_SRC = 'audio/bgm.mp3?v=43';
 
 const CLICK_SFX = 'audio/click.wav?v=43';
 const BACK_SFX = 'audio/back.wav?v=43';
@@ -156,10 +161,6 @@ let sfxCtx = null;
 let clickBuffer = null;
 let backBuffer = null;
 let sfxDecodePromise = null;
-
-function showMusicControl(){
-  MUSIC.hidden=false;
-}
 
 function getSfxContext(){
   if(sfxCtx) return sfxCtx;
@@ -227,55 +228,21 @@ function scheduleSfxPreload(){
 }
 scheduleSfxPreload();
 
-async function ensureMusic(autoplay=true){
-  showMusicControl();
-  if(!BGM.src){
-    BGM.volume = 0.18;
-    BGM.preload = 'none';
-    BGM.autoplay = true;
-    BGM.src = MUSIC_SRC;
-    BGM.load();
-  }
-  if(autoplay){
-    try{
-      await BGM.play();
-      audioReady=true;
-      musicOn=true;
-      musicManuallyOff=false;
-      MUSIC.classList.remove('off');
-      MUSIC.setAttribute('aria-label','關閉背景音樂');
-    }catch(e){
-      // 瀏覽器若封鎖有聲自動播放，不把它誤判成「使用者關閉音樂」。
-      audioReady = BGM.readyState >= 2;
-      if(!musicManuallyOff){
-        MUSIC.classList.remove('off');
-        MUSIC.setAttribute('aria-label','播放背景音樂');
-      }
-    }
-  }
-}
-
 MUSIC.addEventListener('click',async(e)=>{
   e.stopPropagation();
-  showMusicControl();
   if(BGM.paused){
-    await ensureMusic(true);
+    try{
+      await BGM.play();
+    }catch(e){
+      return;
+    }
   }else{
     BGM.pause();
-    musicOn=false;
-    musicManuallyOff=true;
-    MUSIC.classList.add('off');
-    MUSIC.setAttribute('aria-label','開啟背景音樂');
   }
+  musicOn = !BGM.paused;
+  MUSIC.classList.toggle('off', !musicOn);
+  MUSIC.setAttribute('aria-label', musicOn ? '關閉背景音樂' : '開啟背景音樂');
 });
-
-// Let the first page load before attempting background playback.
-showMusicControl();
-
-document.addEventListener('pointerdown',()=>{
-  if(BGM.paused) ensureMusic(true);
-},{once:true,passive:true});
-
 
 async function go(id, push = true){
   const token = ++navToken;
@@ -284,7 +251,6 @@ async function go(id, push = true){
     return;
   }
   const page = PAGES[id];
-  const firstRender = current === null;
   try{
     setLoading(true);
     const image = await loadImage(page.img);
@@ -308,9 +274,6 @@ async function go(id, push = true){
     STAGE.classList.add('page-enter');
 
     current = id;
-    if (firstRender) {
-      setTimeout(()=>{ if (!musicManuallyOff && BGM.paused) ensureMusic(true); }, 1000);
-    }
     warmNextMenu(id);
     if(push) history.pushState({page:id}, '', `#${id}`);
   }catch(error){

@@ -41,7 +41,7 @@ body{
   opacity:1;
 }
 
-.hotspots{position:absolute;inset:0;z-index:5}
+.hotspots{position:absolute;inset:0;z-index:5;container-type:inline-size}
 .hotspot{
   position:absolute;
   display:block;
@@ -368,4 +368,46 @@ body{
   .stage:is([data-page="01"],[data-page="03"]) .hotspot:not(.back)::before,
   .stage:is([data-page="01"],[data-page="03"]) .hotspot:not(.back)::after{animation:none}
   .stage:is([data-page="01"],[data-page="03"]) .hotspot:not(.back):active{transform:none}
+}
+
+/* 內頁的回首頁按鈕與原圖等比例縮放，固定在圖內底部中央。 */
+.hotspot.return-home{
+  inset:auto 0 1.4%;
+  margin-inline:auto;
+  width:19.75%;
+  height:4.17%;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:.6cqw;
+  border:1px solid #f0b1ff;
+  border-radius:999px;
+  background:#572171;
+  color:#fff;
+  font-size:3.25cqw;
+  font-weight:700;
+  line-height:1;
+  white-space:nowrap;
+}
+.return-home svg{
+  width:2.5cqw;
+  height:2.5cqw;
+  fill:none;
+  stroke:#ffe278;
+  stroke-width:2;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+}
+
+/* 按鈕下方只露出光圈底部的弧線。 */
+.hotspot:is(.back, .return-home)::after{
+  content:"";
+  position:absolute;
+  inset:auto 5% -3px;
+  height:45%;
+  border:1px solid rgba(255,224,255,.95);
+  border-radius:50%;
+  box-shadow:0 1px 3px #f986ff,0 2px 4px #7ce7ff;
+  clip-path:inset(65% -4px -4px);
+  pointer-events:none;
 }
